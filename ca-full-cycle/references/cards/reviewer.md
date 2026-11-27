@@ -29,6 +29,9 @@ whole: this card, `research.md`. Ranged: `plan.md` `## Wave Plan`.
    door whose path is reserved for a later segment, or that falls into a generic handler the
    brief never meant for it (an html designer answering a `video_script` chip) → gap, even when
    the AC that enabled the door is evidenced — the AC proved the door, not where it leads.
+   UI run (`Design:` line in the brief): also confirm the story-coverage guard ran inside the
+   Final gate and that artboard parity holds (every AC with UI has an artboard and a screen
+   story, per the project's `design-loop` skill); a miss is a gap.
 3. **Final gate, once, yourself** — the run's single full-suite execution (build + lint + ALL
    tests, e2e included), run with the log-on-disk pattern: log to a file, read back exit code +
    failing lines (`grep`/`tail`), never the log whole. Non-zero → gap — and never re-run a red

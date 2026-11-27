@@ -56,6 +56,13 @@ Rollback: [Exclusive tasks only — the undo (down-migration, regen from the pre
 lockfile revert); when the 3-strike bound trips, the escalation hands the user this, not just the failure]
 ```
 
+**UI hook — only when the brief carries a `Design:` line.** A task that implements a screen from
+the canvas adds `Design ref: <canvas link> · <artboard>` and `Stories: <ids>` (the story ids the
+`design-loop` skill prescribes), and its `Done when` lists those stories. The wave and final
+gates keep the story-coverage guard that skill names; the plan checks artboard parity: every AC
+with UI has an artboard, every artboard maps to an AC. Non-UI tasks and non-UI runs add neither
+field.
+
 `Touches` is the clustering input and the worker's ownership grant — a worker that needs an
 unlisted file STOPS the cluster. Two honesty rules pay for themselves:
 

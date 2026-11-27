@@ -65,6 +65,10 @@ the explicit close — "qa ok" still closes. Steps are concrete actions
 with concrete expected outcomes; a step the user cannot execute from the script alone is a bad
 step. ≤10 steps — past that, group by flow.
 
+UI run (`Design:` line in the brief): the script lists each screen story to open in Storybook (ids
+per the project's `design-loop` skill) and the canvas link from the `Design:` line, one step per
+screen.
+
 ## 3. Correction loop — triage every finding, one route each
 
 | Finding | Route |
@@ -104,6 +108,9 @@ blocks it where installed; where it is not, the rule binds all the same.
 
 1. Any fix commit since the last full-suite run → ONE closing Final gate (log-on-disk); red →
    back to § 3, the finding is real.
+   UI run whose project has a UI kit: then run the design-system build and publish exactly as the
+   project's `design-loop` skill says; a failed publish is degraded mode — say so, never block
+   the closeout. No UI kit, or no `Design:` line → skip.
 2. `plan.md` header → `Status: Done` (segmented: every `plan-NN.md`); the QA Log — in
    `review.md`, or the last segment's `review-NN.md` — closed with the final round, every finding
    line carrying its § 3.5 marker.

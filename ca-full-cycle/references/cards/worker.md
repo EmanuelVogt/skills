@@ -9,6 +9,10 @@ names (`plan.md "### T<n>"`, `"## Gate Commands"`, the `research.md` AC/D-nn ids
 ## Per-task cycle (in order, every task)
 
 1. **State** (briefly): assumptions · files to touch (inside ownership) · success criteria.
+   UI task (`Design ref:` / `Stories:` present): read the project's `design-loop` skill, open
+   the `Design ref:` artboard (or its saved copy under `.ca-plans/<slug>/design/`), and deliver
+   every story in `Stories:` — they are part of the done-criteria, and the coverage guard fails
+   when one is missing. A task without those fields never reads the skill.
 2. **Tests from the ACs**: each "Done when" / AC maps to an assertion whose asserted value is the
    brief-defined outcome — never read off the implementation. Brief imprecise → flag a
    **spec-precision gap** in your summary, never a vague passing assertion. Never weaken, delete,

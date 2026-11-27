@@ -127,6 +127,12 @@ flagged.
 
 ### 5. Write the brief
 
+**UI brief hook — only when the project ships a `design-loop` skill.** A brief that adds or
+changes a page or a shared UI component is then a UI run: read that skill, have the designer
+build the canvas it describes (one artboard per AC that shows UI), and put a
+`Design: <canvas link>` line under Problem. No `design-loop` skill in the project, or a brief
+with no UI → never read it, no `Design:` line; every UI hook downstream keys off that line.
+
 ## Template: `.ca-plans/[feature]/research.md`
 
 ```markdown

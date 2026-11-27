@@ -15,6 +15,9 @@ wave touches.
    LOG=$(mktemp -t fc-wave.XXXXXX); cd <checkout> && <cmd> > "$LOG" 2>&1; echo exit=$?
    grep -n "FAIL\|✕\|error" "$LOG" | head -30
    ```
+   UI wave (tasks carry `Stories:`): the gate includes the story-coverage guard the project's
+   `design-loop` skill names, and a task without its listed stories, or an artboard with no
+   matching AC, is a gap.
    Non-zero → that is already a gap; finish the other checks anyway (one round-trip, full picture).
 
 2. **Delivery vs. plan — per task of the wave:**
