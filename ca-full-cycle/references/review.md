@@ -65,8 +65,8 @@ the explicit close — "qa ok" still closes. Steps are concrete actions
 with concrete expected outcomes; a step the user cannot execute from the script alone is a bad
 step. ≤10 steps — past that, group by flow.
 
-UI run (`Design:` line in the brief): the script lists each screen story to open in Storybook (ids
-per the project's `design-loop` skill) and the canvas link from the `Design:` line, one step per
+UI run (`Design:` line in the brief): the script lists each screen story to open in the story viewer
+(viewer and ids per the project's `design-loop` skill) and the canvas link from the `Design:` line, one step per
 screen.
 
 ## 3. Correction loop — triage every finding, one route each
