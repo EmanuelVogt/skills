@@ -4,7 +4,7 @@ description: End-to-end feature pipeline with ONE human gate before code — Res
 license: CC-BY-4.0
 metadata:
   author: Emanuel Vogt - github.com/EmanuelVogt
-  version: 1.4.0
+  version: 1.4.1
   based-on: ca-spec-driven 1.0.0 (same author), itself derived from TLC Spec-Driven 3.2.0 by Felipe Rodrigues (github.com/felipfr), CC-BY-4.0. Keeps the wave/cluster delegation model, the tier-per-dispatch economics and the independent-verification stance; trims four phase gates down to one, adds a per-wave verifier and closes with a human QA loop.
 ---
 
@@ -28,7 +28,8 @@ pipeline's job is everything else — and it never stops in the middle to ask wh
 **Loading this skill's files.** References live under `references/` in this skill's own directory.
 Resolve them relative to the skill directory — never the workspace root. A card or a section you
 open is **read to its end**. Sub-agents open the long references only by section, never whole; the
-orchestrator reads its current phase reference whole.
+orchestrator reads its current phase reference whole. `references/rationale.md` holds the history
+behind the rules — nobody loads it during a run.
 
 1. **One gate before code.** The brief confirmation closes Research — the single pre-execution
    approval. From there to the end of Review the pipeline is autonomous: never ask permission to
@@ -105,14 +106,13 @@ buys nothing. Each run has one job:
 - **quick/full** (worker, per task) — the development loop, scoped to the task's files.
 - **wave** (wave verifier) — a barrier, so the next wave starts on a sound base. The last wave has
   no successor and runs none: the Final gate reads the same tree.
-- **final** (Reviewer, once) — the run's one complete gate. Plan picks its scope: **scoped**
-  (build/typecheck + lint + every test related to the branch diff) when the repo can select tests
-  by changed files or affected packages; **full** (all tests, e2e included) when the diff can
-  break what a scoped run cannot see — a P0 run, shared or core code, root config, a migration,
-  a contract/codegen change, a cross-package change — or when the repo has no reliable way to
-  select related tests.
+- **final** (Reviewer, once) — the run's one complete gate. Plan picks its scope: scoped to what
+  the branch diff can break, or the full suite when the risk asks for it.
 - **closing** — only for commits that landed after the Final gate, at the Final gate's scope over
   the fix range.
+
+What each level is made of, and when the Final gate must be full, is defined once, in
+plan.md § 3.
 
 A mutant tests a test: the sensors aim at tests this run wrote, and a run that wrote none injects
 none.
@@ -184,13 +184,13 @@ the phase the status names.
 
 The window that ran Research and Plan is the orchestrator — the most expensive context in the
 session. During Implement it dispatches, collects, records; it never edits code, never runs a test
-itself (measured in ca-spec-driven's origin project: a worker pays a median 21 turns and 94k of
-context before its first edit — which is why clusters are vertical slices, not single tasks).
+itself. A worker pays a long warm-up before its first edit, which is why clusters are vertical
+slices, not single tasks.
 
 | Role | Does | Tier per dispatch | Card / contract |
 | --- | --- | --- | --- |
 | **Scout** | Maps code during Research and audits Touches during Plan: returns `file:line` + one-line facts, never file content, ≤1.5 kB | low/low for a pointed question, mid/medium for a module map | contract in the payload |
-| **Worker** | Executes ONE cluster: tasks in order, tests from ACs, scoped gate logged to disk, atomic commit each | low/low mechanics · **mid default**, effort by cluster · high domain-critical | [cards/worker.md](references/cards/worker.md) |
+| **Worker** | Executes ONE cluster: tasks in order, the tests the plan names, scoped gate logged to disk, atomic commit each | low/low mechanics · **mid default**, effort by cluster · high domain-critical | [cards/worker.md](references/cards/worker.md) |
 | **Wave verifier** | Closes a wave, alone: checks delivery against the plan, kills one mutant on the wave's riskiest tested task, runs the wave gate itself when a later wave builds on it, returns PASS/gaps | mid/medium · high/high for a P0/exclusive wave | [cards/wave-verifier.md](references/cards/wave-verifier.md) |
 | **Reviewer** | Closes the feature, fresh and independent: AC evidence check, Final gate, discrimination sensor, `review.md` | high/high default · high/xhigh P0 · mid/medium light non-P0 | [cards/reviewer.md](references/cards/reviewer.md) |
 | **Second reviewer** (P0 only) | Cross-model read after the Reviewer's PASS, in a harness of another model family: re-derives ACs from the diff, probes, appends `## Second Review`; never fixes, never re-checks | n/a — the other harness's model; one pass per run | [cards/second-reviewer.md](references/cards/second-reviewer.md) |
@@ -198,8 +198,8 @@ context before its first edit — which is why clusters are vertical slices, not
 Code: haiku/sonnet/opus). Worker high is narrow: domain entities/transitions, transactions/outbox,
 migrations, contract regen, an ADR-governed rule. **P0** (auth, payments, money movement,
 availability/booking, data integrity) raises the Reviewer to high even on a light run. Twice failed
-at one tier → one tier up (measured in the parent's origin project: a high-tier agent costs ≈5× a
-mid-tier one — spend it where a wrong answer costs a re-verify loop, not by habit).
+at one tier → one tier up. A high tier costs several times a
+mid one — spend it where a wrong answer costs a re-verify loop, not by habit.
 
 **Effort is the second axis, chosen with the model on every dispatch** — passed as `effort`
 (low/medium/high/xhigh/max) next to `model`; written `<tier>/<effort>` in plans, payloads and the
@@ -212,7 +212,7 @@ half):
 | --- | --- |
 | low | pinpoint scout; low-tier mechanics (rename, fixture, codegen); a mid cluster that copies an existing pattern with no decision left (copy/label tweak, a field threaded through known layers) |
 | medium | the default mid cluster; module-map scout; wave verifier |
-| high | a mid cluster with a real decision inside it — domain transition, transaction, migration, cross-module change; every high-tier dispatch; Reviewer |
+| high | a mid cluster with a real decision inside it that is still not high-tier work — a cross-module change, a non-trivial query, a rule with several branches; every high-tier dispatch; Reviewer |
 | xhigh | P0 only (Reviewer, a P0 cluster after its first failure) — never otherwise |
 | max | never pre-emptive — only the last rung below, named in the dispatch line |
 

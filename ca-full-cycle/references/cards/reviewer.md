@@ -44,10 +44,9 @@ whole: this card, `research.md`. Ranged: `plan.md` `## Wave Plan`.
    UI run (`Design:` line in the brief): also confirm the story-coverage guard ran inside the
    Final gate and that artboard parity holds (every AC with UI has an artboard and a screen
    story, per the project's `design-loop` skill); a miss is a gap.
-3. **Final gate, once, yourself** — the run's one complete gate, at the scope the plan chose and
-   the payload carries: **scoped** (build/typecheck + lint + every test related to the branch
-   diff) or **full** (build + lint + ALL tests, e2e included). The scope was Plan's judgement and
-   you audit it: a scoped gate over a diff that touches shared or core code, root config, a
+3. **Final gate, once, yourself** — the exact `final` command the payload carries, scoped or full
+   as the plan chose (plan.md § 3 owns what each is made of: never add or drop a command
+   yourself). The scope was Plan's judgement and you audit it: a scoped gate over a diff that touches shared or core code, root config, a
    migration, a contract or more than one package → gap (**under-gated**) — say so and run the
    full gate instead. Run with the log-on-disk pattern: log to a file, read back exit code +
    failing lines (`grep`/`tail`), never the log whole. Non-zero → gap — and never re-run a red

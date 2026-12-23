@@ -23,8 +23,7 @@ counts, the closing gate) uses the worker card's log-on-disk pattern — output 
 One worker per cluster — **up to 4 clusters of the wave in one message of parallel `Agent` calls,
 the rest queued FIFO and dispatched as summaries return** — each with a tier chosen for that
 cluster and this payload — ≤ ~150 words, pointers not content,
-rules never repeated (the card is the contract; measured in the parent's origin project: dispatches
-averaged 600–900 words, mostly rules the card already carried):
+rules never repeated (the card is the contract):
 
 ```
 Feature <slug> — checkout <abs path>, branch <branch>. Cluster C<k> of wave <w>: T<a> → T<b>.

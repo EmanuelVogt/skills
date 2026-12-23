@@ -29,9 +29,7 @@ AC ids · status), one line each.
   several surfaces (a filter row AND a creation dialog) gets one AC line per surface — "all N
   enabled" names where. Either the slice includes the path or a one-line guard task keeps the
   door hidden/disabled until the segment that opens it. Self-test before authoring: "what can
-  the user click at close that leads nowhere?" — any answer but "nothing" → re-slice. (Measured
-  here: a `video_script` chip enabled for the list also lit the Gerar dialog, whose writer path
-  was the next segment; the html designer produced a nonsense "script" and human QA caught it.)
+  the user click at close that leads nowhere?" — any answer but "nothing" → re-slice.
 - Author segment k+1 ONLY after segment k's Reviewer passes: it plans on top of what actually
   landed, not on a guess. The map line reserves its scope; the detail waits. A QA finding against
   an earlier segment is a fix task like any other (review.md § 3), never a re-plan.
@@ -83,8 +81,8 @@ unlisted file STOPS the cluster. Two honesty rules pay for themselves:
 cluster's questions (answers ≤1.5 kB per cluster), over the whole vertical each owns — for every file the tasks create: who must import/register it; for every
 export they change: who consumes it. Answers land in `Touches` or become a wiring task. A plan of ≤3 tasks audits in the main window
 instead — one `grep` per created file and per changed export — a scout spin-up costs more than
-that answer. Measured in
-the parent's origin project: most mid-run ownership stops were files no task had listed.
+that answer.
+Most mid-run ownership stops are files no task had listed.
 
 ## 2. Waves and clusters
 
@@ -108,9 +106,7 @@ Algorithm (condensed from the parent; it is the same one):
    barriers that gate a single task.
 5. Target 2–4 clusters per wave. **Objective, in order:** fewest workers with disjoint whole
    verticals → parallelism → fewest waves → small clusters. ≥3 single-task non-exclusive clusters
-   in one wave = the vertical was cut by layer; re-cluster. (Measured in the parent's origin
-   project: 44 of 45 clusters in one feature held a single task — 43 warm-ups paid for one file
-   each.)
+   in one wave = the vertical was cut by layer; re-cluster.
 
 **Cross-check (mandatory, self-run, before dispatching):** per cluster — every dep in an earlier
 wave or earlier in the same cluster? no file shared with a sibling of the same wave (Touches
@@ -130,6 +126,9 @@ wave's touched areas, only for a wave a later wave builds on — the last wave i
 **final** (the run's one complete gate, at the Reviewer; never per task, never per wave), and
 **closing** (only for commits that land after the Final gate: the Final gate's scope over the fix
 range).
+
+**This section is the only place the levels are defined.** Cards and payloads carry the commands
+written in the run's `## Gate Commands` table and never restate what they are made of.
 
 **Pick the Final gate's scope here, with one clause of why**, and write it in the Gate Commands
 table: **scoped** — build/typecheck + lint + every test related to the branch diff — when the
