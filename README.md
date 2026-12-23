@@ -8,7 +8,7 @@ Agent skills for people who build with AI.
 | [`debt`](debt/SKILL.md) | Register technical or cognitive debt about AI-written code. Investigates definition, every call site and the design rationale, then writes a structured entry to a personal ledger. |
 | [`crash-course`](crash-course/SKILL.md) | Write a study document — history, ELI5, how it works, how *your* project uses it, trade-offs, alternatives, references — about a registered debt or any topic. |
 | [`ca-spec-driven`](ca-spec-driven/SKILL.md) | Spec-driven feature work in four auto-sized phases — Specify, Design, Tasks, Execute — with Execute delegated to parallel workers in waves and closed by an independent Verifier. Writes specs, decisions and self-improving lessons to `.specs/`. |
-| [`ca-full-cycle`](ca-full-cycle/SKILL.md) | Autonomous feature pipeline with a single approval gate: shape a brief together, then it plans, implements in parallel worker waves and verifies its own work — a verifier per wave, an independent Reviewer, mutation-tested suites — before handing you a QA script. |
+| [`ca-full-cycle`](ca-full-cycle/SKILL.md) | Autonomous feature pipeline with a single approval gate: shape a brief together, then it plans, implements in parallel worker waves and verifies its own work — a verifier between waves, an independent Reviewer, mutation-tested suites — before handing you a QA script. |
 
 Each skill stands alone. Install only the one you want.
 
@@ -246,14 +246,17 @@ Confirm it, and the autonomous stretch begins.
 
 **Implementation is parallel — and verified as it lands.** A top-tier plan cuts the work into
 vertical clusters dispatched as waves of parallel workers, each on the cheapest model that can
-carry its risk. One atomic commit per task; tests derived from the acceptance criteria, never
-from the implementation. A fresh verifier closes every wave: runs the gate, checks the delivery
-against the plan, and injects a mutant into the riskiest task — weak tests die in the wave that
-wrote them, not weeks later.
+carry its risk. One atomic commit per task. A test is written where it would catch a plausible wrong
+implementation that nothing cheaper catches — the plan picks each criterion's proof, so a copy
+change does not grow a test suite — and every test that is written derives from the acceptance
+criteria, never from the implementation. A fresh verifier closes each wave: checks the delivery
+against the plan, injects a mutant into the riskiest tested task, and runs the gate when another
+wave builds on it — weak tests die in the wave that wrote them, not weeks later.
 
 **Nothing ships on trust.** An independent Reviewer (author ≠ reviewer) closes the feature: every
-acceptance criterion traced to a real assertion — evidence or it doesn't count — a full-suite
-gate, mutation testing scaled to the size of the change, flaky tests treated as findings, scope
+acceptance criterion traced to its evidence — or it doesn't count — one final gate scoped to
+what the change can break (the full suite when the risk asks for it), mutation testing scaled to
+the size of the change, flaky tests treated as findings, scope
 drift caught by diffing the delivery against the plan. Then you get a QA script mapped to the
 acceptance criteria; your findings loop back as fix waves until you close the run.
 

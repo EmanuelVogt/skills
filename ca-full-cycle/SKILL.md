@@ -1,10 +1,10 @@
 ---
 name: ca-full-cycle
-description: End-to-end feature pipeline with ONE human gate before code — Research (grilling rounds + parallel code scouts; a raw concept is stress-tested before convergence), then autonomous Plan → Implement → Review — top-tier planning over mapped context, cheap workers in parallel waves, a verifier per wave, an independent Reviewer — closing with a human QA loop. Trigger on "full cycle", "research this and implement it", "resolve this end to end", "run the full cycle", "implement this autonomously", "QA findings", "resume full-cycle".
+description: End-to-end feature pipeline with ONE human gate before code — Research (grilling rounds + parallel code scouts; a raw concept is stress-tested before convergence), then autonomous Plan → Implement → Review — top-tier planning over mapped context, cheap workers in parallel waves, a verifier between waves, an independent Reviewer — closing with a human QA loop. Trigger on "full cycle", "research this and implement it", "resolve this end to end", "run the full cycle", "implement this autonomously", "QA findings", "resume full-cycle".
 license: CC-BY-4.0
 metadata:
   author: Emanuel Vogt - github.com/EmanuelVogt
-  version: 1.2.0
+  version: 1.3.0
   based-on: ca-spec-driven 1.0.0 (same author), itself derived from TLC Spec-Driven 3.2.0 by Felipe Rodrigues (github.com/felipfr), CC-BY-4.0. Keeps the wave/cluster delegation model, the tier-per-dispatch economics and the independent-verification stance; trims four phase gates down to one, adds a per-wave verifier and closes with a human QA loop.
 ---
 
@@ -40,19 +40,23 @@ orchestrator reads its current phase reference whole.
    pipeline neither stops, nor writes a Handoff, nor mentions it. In a segmented run the next
    segment's plan follows the previous segment's Review PASS with no human contact; QA comes
    once, after the last segment.
-2. **Tests derive from the brief's ACs** and assert brief-defined outcomes — they never mirror the
-   implementation. The gate (the test runner) decides a task is done, not self-assessment. Never
-   weaken, skip, or delete a test to make it pass. A red that turns green on re-run with no code
-   change is a flaky finding to report — never a pass to absorb.
+2. **A test earns its place; a written test is never weakened.** An AC is not a test quota: a
+   test is written when it would fail on a plausible wrong implementation that nothing cheaper
+   catches (§ *What to test, when to gate*). The tests that are written derive from the brief's
+   ACs and assert brief-defined outcomes — they never mirror the implementation. The gate (the
+   test runner) decides a task is done, not self-assessment. Never weaken, skip, or delete a test
+   to make it pass. A red that turns green on re-run with no code change is a flaky finding to
+   report — never a pass to absorb.
 3. **One atomic, pathspec-limited commit per task.** Never batch tasks into one commit.
 4. **The orchestrator never implements a clustered plan.** From 4 tasks up, Implement is delegated
    to workers — one per cluster, all clusters of a wave in parallel; pulling a cluster into the
    planning window is a violation, not a shortcut. A plan of **≤3 tasks** runs inline in the
    planning window (light path) — and rules 5–6 still hold.
-5. **Verification is structural, never prompted.** A fresh **wave verifier** closes every wave
-   (gate + delivery check + one discrimination mutant); a fresh, independent **Reviewer** closes
-   the feature (author ≠ reviewer, evidence-or-zero). Neither is optional, neither is offered as a
-   question. Declared limit: the wave verifier anchors on the plan, the Reviewer on the brief — a
+5. **Verification is structural, never prompted.** A fresh **wave verifier** closes every wave of
+   a clustered run (delivery check + one discrimination mutant, plus the wave gate when a later
+   wave builds on it); a fresh, independent **Reviewer** closes every feature (author ≠ reviewer,
+   evidence-or-zero). Which closes a run gets is fixed by its shape (§ *Sizing*), never by how
+   confident anyone feels, and none is offered as a question. Declared limit: the wave verifier anchors on the plan, the Reviewer on the brief — a
    wrong plan is caught by the brief-anchored close; a wrong brief is caught only by human QA.
    That is what QA is for.
 6. **Artifacts in English, chat in the user's language.** Everything under `.ca-plans/` plus
@@ -66,8 +70,48 @@ No ceremony table — the task count decides, after Plan:
 
 | Plan size | Implement | Wave verifier | Reviewer |
 | --- | --- | --- | --- |
-| **≤3 tasks** (light) | Inline in the planning window, per-task cycle, gates via the log-on-disk pattern | One, after the last task | Always — mid tier when non-P0, high otherwise |
-| **4+ tasks** | Workers, one per cluster, waves in parallel | One per wave | Always — high tier by default |
+| **≤3 tasks** (light) | Inline in the planning window, per-task cycle, gates via the log-on-disk pattern | None — one wave, and the Reviewer reads the same tree. One, after the last task, when the run is P0 or holds an Exclusive task | Always — mid tier when non-P0, high otherwise |
+| **4+ tasks** | Workers, one per cluster, waves in parallel | One per wave; the last wave's verifier runs no gate | Always — high tier by default |
+
+## What to test, when to gate
+
+Both are judgement, made once at Plan by the top-tier window and written down with one clause of
+why. The author of the code never makes it about its own work, nobody lowers it mid-run, and the
+Reviewer audits it in both directions: a real risk left without a test is a gap, a test that
+proves nothing new is reported for removal.
+
+**What to test.** A test earns its place when it would fail on a plausible wrong implementation
+that nothing cheaper catches — the type system, lint, a test that already exists. Each AC gets
+the cheapest proof that would really catch it being wrong:
+
+| The AC is about | Proof |
+| --- | --- |
+| A rule with a branch: domain rule, state transition, money, permission, query, a bug fix | `test` — for a bug fix, the test reproduces the bug before the fix |
+| Behavior a spec already asserts | `existing: <spec>` — update its expected value when the outcome changes; no second test |
+| Copy, label, style, static config — a value with no branch behind it | `read` (the Reviewer finds the brief's value in the diff) or `qa` (shown at QA) |
+| Wiring, registration, rename, type-only change | `gate` — build, typecheck and lint are the proof |
+| An outcome only a command shows | `probe: <cmd>` |
+
+Floors, which judgement raises and never lowers: every P0 AC is `test`-proved, and a worker that
+meets a risk the plan missed writes the test and says so in its summary.
+
+**When to gate.** A gate run is evidence once per tree state — a second run over the same tree
+buys nothing. Each run has one job:
+
+- **quick/full** (worker, per task) — the development loop, scoped to the task's files.
+- **wave** (wave verifier) — a barrier, so the next wave starts on a sound base. The last wave has
+  no successor and runs none: the Final gate reads the same tree.
+- **final** (Reviewer, once) — the run's one complete gate. Plan picks its scope: **scoped**
+  (build/typecheck + lint + every test related to the branch diff) when the repo can select tests
+  by changed files or affected packages; **full** (all tests, e2e included) when the diff can
+  break what a scoped run cannot see — a P0 run, shared or core code, root config, a migration,
+  a contract/codegen change, a cross-package change — or when the repo has no reliable way to
+  select related tests.
+- **closing** — only for commits that landed after the Final gate, at the Final gate's scope over
+  the fix range.
+
+A mutant tests a test: the sensors aim at tests this run wrote, and a run that wrote none injects
+none.
 
 ## .ca-plans Structure
 
@@ -143,7 +187,7 @@ context before its first edit — which is why clusters are vertical slices, not
 | --- | --- | --- | --- |
 | **Scout** | Maps code during Research and audits Touches during Plan: returns `file:line` + one-line facts, never file content, ≤1.5 kB | low for a pointed question, mid for a module map | contract in the payload |
 | **Worker** | Executes ONE cluster: tasks in order, tests from ACs, scoped gate logged to disk, atomic commit each | low mechanics · **mid default** · high domain-critical | [cards/worker.md](references/cards/worker.md) |
-| **Wave verifier** | Closes a wave, alone: runs the wave gate itself, checks delivery against the plan, kills one mutant on the wave's riskiest task, returns PASS/gaps | mid · high for a P0/exclusive wave | [cards/wave-verifier.md](references/cards/wave-verifier.md) |
+| **Wave verifier** | Closes a wave, alone: checks delivery against the plan, kills one mutant on the wave's riskiest tested task, runs the wave gate itself when a later wave builds on it, returns PASS/gaps | mid · high for a P0/exclusive wave | [cards/wave-verifier.md](references/cards/wave-verifier.md) |
 | **Reviewer** | Closes the feature, fresh and independent: AC evidence check, Final gate, discrimination sensor, `review.md` | high default; mid only for light non-P0 runs | [cards/reviewer.md](references/cards/reviewer.md) |
 **Tier is judgement per dispatch, never hard-coded** — passed as `model` on every call (Claude
 Code: haiku/sonnet/opus). Worker high is narrow: domain entities/transitions, transactions/outbox,

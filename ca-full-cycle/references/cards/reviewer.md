@@ -14,11 +14,23 @@ whole: this card, `research.md`. Ranged: `plan.md` `## Wave Plan`.
      scope) and confirm the **asserted value matches the brief-defined outcome** — an assertion
      existing is not evidence, its value matching is. A payload field is covered only by an
      assertion on its value/state; an `emit(...)`/`save(...)` call or spy count proves nothing.
+   - `existing: <spec>` → the same check on that spec: its assertion holds the brief-defined
+     value as of this diff.
+   - `read` → find the brief's value in the diff yourself, `file:line`. Valid only for a value
+     with no branch behind it; logic proved by `read` → gap (**under-proved**).
+   - `qa` → not yours: mark the row `qa — pending`; the orchestrator closes it at QA
+     (review.md § 2). Logic proved by `qa` alone → gap (**under-proved**).
    - `gate` → the Final gate's exit code is the evidence; build nothing else.
    - `probe: <cmd>` → run it once yourself, log on disk. A probe with no command, or an AC with no
      proof → **spec-precision gap**, never a probe you invent, never a silent pass.
    No `file:line` = NOT covered — but search before declaring absence. A test the payload lists as
    **known-flaky** evidences nothing — its ACs count as uncovered until it is deflaked.
+   **Proof adequacy, both directions.** The proof per AC was Plan's judgement; you audit it. Too
+   weak — a rule with a branch, or any P0 AC, carried by `read`, `qa` or `gate` → gap
+   (**under-proved**), ranked like a missing test. Too much — a test this run added that could
+   not fail on any plausible wrong implementation, or repeats what the type system, lint or an
+   existing test already catches → a `Trim:` line (`file:line` + one clause). A trim is never a
+   gap and never turns a PASS into a FAIL.
 2. **Diff containment.** Walk the commit range's changed paths: every path traces to a task's
    `Touches`. Untraceable paths → gap (scope crept past the plan, or the plan lied — either way a
    human should know before QA). Then the removal-residue sweep: `rg` every symbol the plan
@@ -32,16 +44,24 @@ whole: this card, `research.md`. Ranged: `plan.md` `## Wave Plan`.
    UI run (`Design:` line in the brief): also confirm the story-coverage guard ran inside the
    Final gate and that artboard parity holds (every AC with UI has an artboard and a screen
    story, per the project's `design-loop` skill); a miss is a gap.
-3. **Final gate, once, yourself** — the run's single full-suite execution (build + lint + ALL
-   tests, e2e included), run with the log-on-disk pattern: log to a file, read back exit code +
+3. **Final gate, once, yourself** — the run's one complete gate, at the scope the plan chose and
+   the payload carries: **scoped** (build/typecheck + lint + every test related to the branch
+   diff) or **full** (build + lint + ALL tests, e2e included). The scope was Plan's judgement and
+   you audit it: a scoped gate over a diff that touches shared or core code, root config, a
+   migration, a contract or more than one package → gap (**under-gated**) — say so and run the
+   full gate instead. Run with the log-on-disk pattern: log to a file, read back exit code +
    failing lines (`grep`/`tail`), never the log whole. Non-zero → gap — and never re-run a red
    Final gate hoping for green: intermittent red is itself a flaky finding, ranked like any gap;
-   a suite that must be retried to pass cannot anchor anything this skill promises. Compare
+   a suite that must be retried to pass cannot anchor anything this skill promises. Full gate: compare
    **passed and skipped** counts against the pre-run record in `plan.md`'s header: passed dropped
-   or skipped grew → gap (deletion and `.skip` both hide inside a stable total).
-4. **Discrimination sensor** — can these tests actually detect a wrong implementation? Mutants
-   sized by risk AND size: **light run 1–2 · default max(3, one per 4 tasks) · P0 max(5, one per
-   3 tasks)**, aimed at the riskiest ACs (flip a condition, wrong return value, off-by-one, drop
+   or skipped grew → gap (deletion and `.skip` both hide inside a stable total). Scoped gate: the
+   totals are not comparable, so sweep the range's diff instead — a deleted test file or an added
+   `skip`/`only`/`todo` marker → gap.
+4. **Discrimination sensor** — can these tests actually detect a wrong implementation? A mutant
+   tests a test, so the sensor aims only at ACs proved by a test this run wrote or changed; none
+   such → `Sensor: none — no test written`, and that is a clean result. Otherwise sized by risk
+   AND size, never above the number of such ACs: **light run 1–2 · default max(3, one per 4
+   tasks) · P0 max(5, one per 3 tasks)**, aimed at the riskiest of them (flip a condition, wrong return value, off-by-one, drop
    a required side effect) — skip targets the payload lists as already probed by wave verifiers,
    and state per target, in one clause, why it is among the riskiest (an unjustified target is a
    challengeable one). Per mutant: inject in
@@ -62,15 +82,16 @@ whole: this card, `research.md`. Ranged: `plan.md` `## Wave Plan`.
 ## Review: <slug> — PASS ✅ | FAIL ❌
 ACs: <n>/<n> evidenced | <m> spec-precision gaps
 Diff: contained | <k> untraceable paths
-Gate: exit <n> (<counts>) · tests <n> (pre-run <n>)
-Sensor: <i> injected, <k> killed, <s> survived
+Gate: <scoped|full> exit <n> (<counts>) · tests <n> (pre-run <n>) | no deleted or skipped test in range
+Sensor: <i> injected, <k> killed, <s> survived | none — no test written
+Trim: none | <test file:line> — <one clause> (never a FAIL)
 Report: .ca-plans/<slug>/review[-NN].md
 Ranked gaps (if FAIL):
 1. <gap> — <AC or path> — <file:line | "no evidence">
 ```
 
 Resumed after fixes: re-check only the gap rows against the fix range, re-run only surviving
-mutants — the closing full-suite run at PASS-after-fixes is the orchestrator's (review.md § 1),
+mutants — the closing gate at PASS-after-fixes is the orchestrator's (review.md § 1),
 never yours; one `Edit` of those rows + the verdict in the report.
 
 ## Turn budget ≈120 — two spawns are normal

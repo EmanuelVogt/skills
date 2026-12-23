@@ -9,8 +9,11 @@ wave touches.
 
 ## The three checks, in order
 
-1. **Wave gate — run it yourself, log on disk.** The exact command from the payload
-   (`wave` scope, or `full-unit` when the plan marked the wave so):
+1. **Wave gate — run it yourself, log on disk, when the payload carries one.** The gate is the
+   barrier for the next wave; a payload that says `none` (the last wave — the Reviewer's Final
+   gate reads the same tree) skips this check: say `Gate: none — last wave` and go to check 2.
+   Otherwise the exact command from the payload (`wave` scope, or `full-unit` when the plan
+   marked the wave so):
    ```bash
    LOG=$(mktemp -t fc-wave.XXXXXX); cd <checkout> && <cmd> > "$LOG" 2>&1; echo exit=$?
    grep -n "FAIL\|✕\|error" "$LOG" | head -30
@@ -26,11 +29,12 @@ wave touches.
      ownership being real);
    - every `Touches` file that the task promised to create/modify actually changed (a silently
      dropped layer — "dead code until later" — is a gap, not a deviation);
-   - the task's test files exist and are non-trivial (imports the unit under test, holds real
-     assertions).
+   - a task whose `Tests:` names a tier has its test files, non-trivial (imports the unit under
+     test, holds real assertions); a `Tests: none` task that added a test anyway is not a gap —
+     note it only when the summary gives no reason.
 
-3. **Discrimination probe on the riskiest task** (one per wave, your judgement — the one nearest
-   domain rules, money, state transitions). Two halves:
+3. **Discrimination probe on the riskiest task that wrote a test** (one per wave, your judgement
+   — the one nearest domain rules, money, state transitions). Two halves:
    - open its test at `file:line` and confirm ONE assertion targets the brief-defined
      **value/state** of its AC, not a call count or a "does not throw" — evidence-or-zero: none
      found → gap;
@@ -49,7 +53,7 @@ wave touches.
 
 ```
 Wave <w> — PASS | GAPS
-- Gate: exit <n> (<counts>) — log: <path>
+- Gate: exit <n> (<counts>) — log: <path> | none — last wave
 - T<a>: delivered <hash> | GAP: <one line — what, file:line>
 - Spot-check: T<n> (riskiest: <one clause why>) — <assertion file:line> targets AC-<id> outcome | GAP: <one line>
 - Mutant: T<n> <file:line> — killed | SURVIVED: <one line> | skipped — no-test wave (<reason>)

@@ -162,15 +162,23 @@ each. This section is why Plan needs no re-discovery.]
 [One line per settled gray, from the grill. D-01, D-02… Workers receive these as payload pointers.]
 
 ## Acceptance Criteria
-[Numbered, WHEN/THEN, each with a precise outcome and a proof the Reviewer will check.]
-- AC-01 — WHEN [event] THEN [system] SHALL [precise outcome]. Proof: test
-- AC-02 — … Proof: gate   (build/typecheck/lint-class outcomes ONLY — a behavioral AC marked
-  `gate` passes on any green suite; it needs a `test` or a `probe`)
-- AC-03 — … Proof: probe: `<command>`   (≤3 probes; a 4th means it should be a test)
+[Numbered, WHEN/THEN, each with a precise outcome and a proof the Reviewer will check. The proof
+is the cheapest one that would catch the AC being wrong (SKILL.md § *What to test, when to gate*)
+— an AC is not a test quota. Research proposes it; Plan may sharpen it.]
+- AC-01 — WHEN [event] THEN [system] SHALL [precise outcome]. Proof: test   (a rule with a
+  branch; always for a P0 AC)
+- AC-02 — … Proof: existing: `<spec file>`   (a spec already asserts it — its expected value is
+  updated when the outcome changes, no second test)
+- AC-03 — … Proof: read   (a value with no branch behind it — copy, label, style, static config:
+  the Reviewer finds the brief's value in the diff) | qa   (the same, shown at QA)
+- AC-04 — … Proof: gate   (build/typecheck/lint-class outcomes ONLY — a behavioral AC marked
+  `gate` passes on any green suite)
+- AC-05 — … Proof: probe: `<command>`   (≤3 probes; a 4th means it should be a test)
 
 ## Edge Cases
-[Each edge case IS an AC: numbered in the same AC-nn sequence, with a proof — listed here for
-readability. An edge case outside the AC numbering is invisible to every verifier downstream.]
+[Only the edge cases this change creates or alters — behavior the change does not touch is not
+this run's AC. Each one listed IS an AC: numbered in the same AC-nn sequence, with a proof chosen
+like any other. An edge case outside the AC numbering is invisible to every verifier downstream.]
 - AC-07 — WHEN [boundary/error] THEN SHALL [handling]. Proof: test
 
 ## Out of Scope

@@ -54,15 +54,20 @@ worker, same tier, the block pasted as the payload's first lines, same cluster l
 ## 3. Close the wave — the wave verifier
 
 Dispatch ONE fresh **wave verifier**, alone — no worker in flight; mid tier, high for a P0 or
-exclusive wave:
+exclusive wave. A non-P0 light run with no Exclusive task dispatches none (§ *Light path*).
 
 ```
 Verify wave <w> of <slug> — checkout <abs path>, branch <branch>. Card first, whole:
 <skill dir>/references/cards/wave-verifier.md. plan.md "## Wave Plan" row wave <w> + its "### T<n>"
 bodies; research.md ACs <ids touched by this wave>. Commit range <wave start>..HEAD.
-Wave gate: `<wave|full-unit cmd>`. [Known flaky: <tests this wave's summaries flagged>.]
+Wave gate: `<wave|full-unit cmd>` | none — last wave, the Final gate reads this tree.
+[Known flaky: <tests this wave's summaries flagged>.]
 Return: verdict per the card, ≤1 kB.
 ```
+
+The wave gate is the barrier that lets the next wave start on a sound base — it runs for every
+wave a later one builds on. The last wave sends `none`: its verifier still checks delivery and
+kills its mutant, and the Reviewer's Final gate runs once over the tree it would have re-run.
 
 - **PASS** → record in `plan.md` (statuses + hashes + the wave's dispatch metrics — tokens and
   duration from the completion notifications, the run report's raw data — one edit), one chat
@@ -90,11 +95,13 @@ fix.
 
 ## Light path (≤3 tasks)
 
-The planning window implements inline, in order, under the worker card's per-task cycle (tests
-from ACs → minimal implementation → scoped gate → pathspec commit). Gates run directly, with the
+The planning window implements inline, in order, under the worker card's per-task cycle (the tests
+the task names → minimal implementation → scoped gate → pathspec commit). Gates run directly, with the
 card's log-on-disk pattern — the log stays on disk, only the grepped ≤30 lines enter the window;
-a dispatch here would pay an agent spin-up per gate to return the same lines. One wave verifier
-after the last task; then Review. Everything else (test integrity, atomic
+a dispatch here would pay an agent spin-up per gate to return the same lines. Then Review,
+directly: a light run is one wave, and the Reviewer's delivery check, Final gate and sensor read
+the same tree a wave verifier would. A P0 run, or one holding an Exclusive task, gets one wave
+verifier after the last task first. Everything else (test integrity, atomic
 commits, ownership honesty) holds unchanged.
 
 ## Git protocol (shared checkout — binding for workers and the light path alike)
@@ -113,7 +120,7 @@ branch in pre-flight).
 
 A dispatch is a form fill, not an essay. Never: paraphrase summaries back · run a test yourself ·
 fix a one-line failure inline · edit `plan.md` mid-wave · dispatch a placeholder agent to wait (a
-finished sub-agent re-invokes you). After the last wave's verifier passes →
+finished sub-agent re-invokes you). After the last wave closes →
 [review.md](review.md), immediately and unannounced (Rule 5).
 
 ## Pause / blocked — the run-level handoff

@@ -13,8 +13,13 @@ names (`plan.md "### T<n>"`, `"## Gate Commands"`, the `research.md` AC/D-nn ids
    the `Design ref:` artboard (or its saved copy under `.ca-plans/<slug>/design/`), and deliver
    every story in `Stories:` — they are part of the done-criteria, and the coverage guard fails
    when one is missing. A task without those fields never reads the skill.
-2. **Tests from the ACs**: each "Done when" / AC maps to an assertion whose asserted value is the
-   brief-defined outcome — never read off the implementation. Brief imprecise → flag a
+2. **The tests the task names**: write a test only where the task's `Tests:` line names a tier —
+   it carries the wrong implementation the test must catch. `Tests: none` → write none; an AC
+   proved by `existing: <spec>` → update that spec's expected value, no second test. Never test
+   what the type system, lint or a test that already exists would catch. You may raise this,
+   never lower it: a risk the plan missed (a branch, a boundary the change creates) gets its test
+   and one line in your summary. Each assertion's value is the brief-defined outcome — never read
+   off the implementation. Brief imprecise → flag a
    **spec-precision gap** in your summary, never a vague passing assertion. Never weaken, delete,
    skip, or pending-out a test. A test that contradicts the brief → STOP `test-contradicts-spec`.
 3. **Minimum implementation**, surgical: no adjacent improvements, no refactors, no configurability
@@ -33,7 +38,8 @@ names (`plan.md "### T<n>"`, `"## Gate Commands"`, the `research.md` AC/D-nn ids
    suspect; never absorb a lucky green as a pass.
 5. **Adequacy, fast**: every criterion cites `file:line` + an assertion targeting the spec-defined
    **value/state** (a spy call count or "does not throw" proves nothing — evidence-or-zero); every
-   test maps back to a criterion (unmapped → remove); would a senior call it overcomplicated →
+   test maps back to a criterion and would fail on a wrong implementation nothing else catches
+   (unmapped or redundant → remove); would a senior call it overcomplicated →
    simplify, re-gate. Diverged from the brief with reason → `// SPEC_DEVIATION: <what> — <why>`.
 6. **Atomic commit, immediately**, then the next task.
 
@@ -75,7 +81,7 @@ continuation costs ~1 % of pushing on.
 
 ```
 Cluster C<k> (wave <w>) — DONE | STOPPED at T<n> (<gate-failed | blocked-by-ownership | spec-ambiguity | test-contradicts-spec>)
-- T<a>: <hash> — <n> tests, quick gate exit 0
+- T<a>: <hash> — <n> tests (<m> beyond the plan: <why>), quick gate exit 0
 - Files touched: <list> (all inside ownership)
 - Deviations: none | SPEC_DEVIATION at <file:line> — <one line>
 - Flaky: none | <test file:line> — red→green with no code change

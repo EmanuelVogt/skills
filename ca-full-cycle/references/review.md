@@ -6,7 +6,7 @@ never prompted, QA is never skipped on the pipeline's own judgement.
 
 ## 1. The Reviewer — always, fresh, author ≠ reviewer
 
-After the last wave verifier passes, set `Status: Review` in `plan.md` and dispatch ONE fresh
+After the last wave closes, set `Status: Review` in `plan.md` and dispatch ONE fresh
 Reviewer. Tier: **high by default** — with
 no human plan gate upstream, this is the only deep independent read before a person sees the work;
 mid only for a light (≤3-task) non-P0 run. It runs alone, nothing in flight.
@@ -14,7 +14,7 @@ mid only for a light (≤3-task) non-P0 run. It runs alone, nothing in flight.
 ```
 Review feature <slug> — checkout <abs path>, branch <branch>. Card first, whole:
 <skill dir>/references/cards/reviewer.md. research.md (ACs + proofs) is the truth; plan.md
-"## Wave Plan" for the task map. Commit range <first>..HEAD. Final gate: `<final cmd>`;
+"## Wave Plan" for the task map. Commit range <first>..HEAD. Final gate (<scoped|full>): `<final cmd>`;
 pre-run test count <n>. P0: <yes|no>. Light: <yes|no>. Report: .ca-plans/<slug>/review[-NN].md.
 [Known flaky: <file:line list from worker summaries — evidence from these counts as zero>.]
 [Already probed: <per wave: T<n> file:line, killed> — aim the sensor where no verifier looked.]
@@ -25,14 +25,19 @@ The card holds the process (AC evidence check, self-run Final gate, discriminati
 single write of `review.md`, scope containment). The orchestrator only routes the outcome:
 
 - **PASS with no commit after the Final gate** → *Segment close* below.
-- **PASS reached after fix rounds** → one closing Final-gate run first (the orchestrator,
-  directly, log-on-disk): green → *Segment close*; red → the failures are new gaps and the loop
-  continues (they count toward the 3). Without this, everything committed after the last full run
-  ships to the human on a stale green.
+- **PASS reached after fix rounds** → one closing gate first (the orchestrator, directly,
+  log-on-disk): the Final gate's scope over the fix range — the whole suite again only when the
+  plan chose a full Final gate. Green → *Segment close*; red → the failures are new gaps and the
+  loop continues (they count toward the 3). Without this, everything committed after the Final
+  gate ships to the human on a stale green.
 - **FAIL** → ranked gaps become fix tasks, clustered and dispatched like any wave (wave verifier
   included, every fix cluster a new `running` row in the Wave Plan), then **resume the same
   Reviewer** with the fix range — it re-checks gap rows only; the closing gate above replaces its
   Final-gate re-run. Bounded to 3 fix→re-review rounds, then escalate with the verdict.
+- **`Trim:` lines in a verdict are never a FAIL.** They name tests the Reviewer judged redundant
+  (SKILL.md § *What to test, when to gate*). A fix round is already happening → remove them in
+  it. Otherwise list them in the QA handoff, one line each, and the user decides — never spend a
+  dispatch on a trim alone.
 - **A verdict ending in `HANDOFF:` is not final** — dispatch a continuation Reviewer with the
   evidence-file path (card § *Turn budget*); never route a partial verdict to QA.
 
@@ -46,7 +51,8 @@ standing authorization, and the human's next contact is the one QA after the las
 
 Announce completion in ONE compact block (user's language): what shipped (per AC, one line), the
 Reviewer's verdict line, then the **QA script** — generated from the ACs, not from the
-implementation:
+implementation. An AC whose declared proof is `qa` has no other evidence — the Reviewer left its
+row `qa — pending` — so it is always a step of the script, and its row is closed in the QA Log:
 
 ```
 QA — [feature]
@@ -106,7 +112,8 @@ blocks it where installed; where it is not, the rule binds all the same.
 
 ## 4. Closeout — on "qa ok"
 
-1. Any fix commit since the last full-suite run → ONE closing Final gate (log-on-disk); red →
+1. Any fix commit since the Final gate → ONE closing gate, at the Final gate's scope over the fix
+   range (log-on-disk); red →
    back to § 3, the finding is real.
    UI run whose project has a UI kit: then run the design-system build and publish exactly as the
    project's `design-loop` skill says; a failed publish is degraded mode — say so, never block
