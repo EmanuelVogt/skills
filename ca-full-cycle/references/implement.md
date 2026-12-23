@@ -32,7 +32,7 @@ Card first, whole: <skill dir>/references/cards/worker.md. Artifacts: <abs>/.ca-
 Then, ranged: plan.md "### T<a>"…, "## Gate Commands"; research.md ACs <ids> [+ D-nn ids].
 Own: <Touches union>. Siblings in flight: C<j> <files>.
 Gates: quick `<cmd>`, full `<cmd>` (scoped; never project-wide typecheck, never the full suite).
-Tier: <low|mid|high> — <reason>. [low: surgical edits, no formatter runs.]
+Tier: <low|mid|high>/<effort> — <reason>. [low: surgical edits, no formatter runs.]
 Return: compact summary per the card, ≤1.5 kB.
 ```
 
@@ -49,11 +49,11 @@ guessing what was in flight.
 
 Wait for **every** compact summary — no verifier, no `plan.md` edit, no next wave while a cluster
 runs. A summary ending in `HANDOFF:` is a turn-budget expiry, not a failure: re-dispatch a fresh
-worker, same tier, the block pasted as the payload's first lines, same cluster label.
+worker, same tier and effort, the block pasted as the payload's first lines, same cluster label.
 
 ## 3. Close the wave — the wave verifier
 
-Dispatch ONE fresh **wave verifier**, alone — no worker in flight; mid tier, high for a P0 or
+Dispatch ONE fresh **wave verifier**, alone — no worker in flight; mid/medium, high/high for a P0 or
 exclusive wave. A non-P0 light run with no Exclusive task dispatches none (§ *Light path*).
 
 ```
@@ -76,7 +76,8 @@ kills its mutant, and the Reviewer's Final gate runs once over the tree it would
   holds the context; fresh only if over budget or dead), **every fresh fix cluster appended to
   the Wave Plan as a new `running` row before dispatch** — resume must be able to explain every
   commit; then the verifier **re-checks the gap rows only** (resume it). Bounded to 3 rounds per
-  wave, then escalate to the user with the literal failure.
+  wave, then escalate to the user with the literal failure. Each round's row carries its cause
+  tag and counts toward the run's budget of 5 (review.md § 1).
 
 ## 4. Failure handling (condensed; the routes that get invented wrong)
 

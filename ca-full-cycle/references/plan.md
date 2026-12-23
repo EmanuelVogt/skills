@@ -51,7 +51,7 @@ Depends on: [task IDs | none]
 Exclusive: [yes only for: migration, contract/codegen regen, lockfile/root config, shared dist]
 Done when: [binary, testable criteria; name the AC ids it delivers]
 Tests: [unit | integration | e2e | none] — [the wrong implementation it catches | why none]  ·  Gate: [scoped command from Gate Commands]
-Tier: [low | mid | high — one clause of why]
+Tier: [low | mid | high]/[low | medium | high | xhigh] — one clause of why (SKILL.md § effort)
 Rollback: [Exclusive tasks only — the undo (down-migration, regen from the previous contract,
 lockfile revert); when the 3-strike bound trips, the escalation hands the user this, not just the failure]
 ```
@@ -81,7 +81,9 @@ unlisted file STOPS the cluster. Two honesty rules pay for themselves:
 
 **Touches audit (mandatory, before the wave plan):** one scout call batching every intended
 cluster's questions (answers ≤1.5 kB per cluster), over the whole vertical each owns — for every file the tasks create: who must import/register it; for every
-export they change: who consumes it. Answers land in `Touches` or become a wiring task. Measured in
+export they change: who consumes it. Answers land in `Touches` or become a wiring task. A plan of ≤3 tasks audits in the main window
+instead — one `grep` per created file and per changed export — a scout spin-up costs more than
+that answer. Measured in
 the parent's origin project: most mid-run ownership stops were files no task had listed.
 
 ## 2. Waves and clusters
@@ -150,6 +152,7 @@ Critical Rules. If it cannot be activated, STOP and tell the user.
 run's single resume point; write every transition the moment it happens (`Reviewed`: a closed
 segment with more to come)
 **Started:** [ISO datetime, at slug creation]
+**Confirmed:** [ISO datetime, when the brief passed the gate]  ·  **QA handoff:** [ISO datetime, when the QA script went out]
 **Pre-run tests:** [passed/skipped counts + the list/collect command that produced them — Implement pre-flight]
 **Brief:** `.ca-plans/[feature]/research.md`
 
@@ -161,9 +164,9 @@ segment with more to come)
 
 ## Wave Plan
 | Wave | Cluster | Tasks (order) | Files (Touches union) | Tier | Gate | Status |
-| 1 | C1 | T1 → T2 → T3 | … | mid | scoped | pending |
-| 2 (exclusive) | C3 | T7 | … | high | full-unit | pending |
-| 3 (last) | C4 | T8 → T9 | … | mid | none — Final gate | pending |
+| 1 | C1 | T1 → T2 → T3 | … | mid/high | scoped | pending |
+| 2 (exclusive) | C3 | T7 | … | high/high | full-unit | pending |
+| 3 (last) | C4 | T8 → T9 | … | mid/medium | none — Final gate | pending |
 
 Cross-check: [pass — N clusters, no shared files, exclusives alone, every AC claimed]
 
@@ -175,7 +178,8 @@ Cross-check: [pass — N clusters, no shared files, exclusives alone, every AC c
 Statuses (`pending → running → done <hash> | stopped <reason>`) live in the Wave Plan table —
 `running` and the wave's start HEAD are written in the pre-dispatch edit; hashes, close status and
 the wave's dispatch metrics (tokens/duration from the completion notifications — the run report's
-raw data) at wave close. The orchestrator is the only writer of `.ca-plans/` during Implement.
+raw data) at wave close; a wave closed without them is an unfinished close. A fix cluster's row
+names its origin and cause: `fix · wave 2 · cause: plan` (review.md § 1). The orchestrator is the only writer of `.ca-plans/` during Implement.
 Cap ≤ ~10 kB.
 
 ## 4. Proceed

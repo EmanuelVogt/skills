@@ -7,9 +7,9 @@ never prompted, QA is never skipped on the pipeline's own judgement.
 ## 1. The Reviewer — always, fresh, author ≠ reviewer
 
 After the last wave closes, set `Status: Review` in `plan.md` and dispatch ONE fresh
-Reviewer. Tier: **high by default** — with
+Reviewer. Tier: **high/high by default** (high/xhigh for P0) — with
 no human plan gate upstream, this is the only deep independent read before a person sees the work;
-mid only for a light (≤3-task) non-P0 run. It runs alone, nothing in flight.
+mid/medium only for a light (≤3-task) non-P0 run. It runs alone, nothing in flight.
 
 ```
 Review feature <slug> — checkout <abs path>, branch <branch>. Card first, whole:
@@ -18,7 +18,7 @@ Review feature <slug> — checkout <abs path>, branch <branch>. Card first, whol
 pre-run test count <n>. P0: <yes|no>. Light: <yes|no>. Report: .ca-plans/<slug>/review[-NN].md.
 [Known flaky: <file:line list from worker summaries — evidence from these counts as zero>.]
 [Already probed: <per wave: T<n> file:line, killed> — aim the sensor where no verifier looked.]
-Tier: <high|mid> — <reason>. Return: compact verdict per the card, ≤1.5 kB.
+Tier: <high|mid>/<effort> — <reason>. Return: compact verdict per the card, ≤1.5 kB.
 ```
 
 The card holds the process (AC evidence check, self-run Final gate, discrimination sensor,
@@ -34,6 +34,17 @@ single write of `review.md`, scope containment). The orchestrator only routes th
   included, every fix cluster a new `running` row in the Wave Plan), then **resume the same
   Reviewer** with the fix range — it re-checks gap rows only; the closing gate above replaces its
   Final-gate re-run. Bounded to 3 fix→re-review rounds, then escalate with the verdict.
+- **Every fix round names its cause — one tag on the fix cluster's Wave Plan row**, written when
+  the round is dispatched, for wave-verifier rounds and QA fixes alike: `brief` (the AC was
+  imprecise or wrong) · `plan` (wrong decomposition, a missing `Touches`, the wrong proof) ·
+  `worker` (the task was clear and the code is wrong) · `test` (a weak or flaky test) · `review`
+  (the gap was not real — a verifier or the Reviewer over-reached). The tally goes into the run
+  report: it says where the next run should spend its care.
+- **Run budget: 5 fix rounds, counted across every wave and the Review.** The bounds of 3 per
+  wave and per Review still hold; the run's fifth round is a Rule-1 escalation whatever its
+  source. Present the cause tally and the open gaps, and the user picks: continue, re-plan what
+  is left, or amend the brief. A run that keeps failing is usually wrong upstream, and one more
+  fix dispatch will not find that. QA rounds are outside this budget — the human owns that loop.
 - **`Trim:` lines in a verdict are never a FAIL.** They name tests the Reviewer judged redundant
   (SKILL.md § *What to test, when to gate*). A fix round is already happening → remove them in
   it. Otherwise list them in the QA handoff, one line each, and the user decides — never spend a
@@ -41,18 +52,69 @@ single write of `review.md`, scope containment). The orchestrator only routes th
 - **A verdict ending in `HANDOFF:` is not final** — dispatch a continuation Reviewer with the
   evidence-file path (card § *Turn budget*); never route a partial verdict to QA.
 
-**Segment close.** A single plan, or the last segment of a segmented run → `Status: QA` in the
-plan, go to § 2. A segment with more segments to come → `Status: Reviewed`, mark its line in
+**Segment close.** A single plan, or the last segment of a segmented run → on a P0 run § 1b
+first; then `Status: QA` in the plan, go to § 2. A segment with more segments to come → `Status: Reviewed`, mark its line in
 `research.md` § Segments, one chat line ("segment k reviewed — planning segment k+1"), then author
 the next segment's plan (plan.md § 0) and run it. No QA, no question, no pause: the brief is the
 standing authorization, and the human's next contact is the one QA after the last segment.
 
+## 1b. P0 second review — cross-model, read-only
+
+A P0 run gets a **second independent read by a different model family** between the last
+Reviewer's PASS and QA — the first Reviewer is fresh but shares the workers' family, and
+correlated blind spots survive fresh context. Any harness whose model is not the authors' family
+qualifies (another vendor's coding CLI, or a sub-agent the harness can run on another provider).
+It reads and probes, never fixes, never mutates the tree, never owns the fix loop — the fix loop
+stays here, with the same Reviewer. One pass per run, over the whole commit range.
+
+1. **Dispatch it yourself when you can** — a CLI you can call non-interactively takes the payload
+   below from a file. No such harness on this machine → one line in the report,
+   `Second review: skipped — no other model family available`, and go to QA; never block on it.
+   A harness only the user can drive → tell them, in their language, and hand over the payload as
+   ONE paste-ready block; the triage below waits for their word that it ran.
+
+```
+Second review (P0, cross-model) of feature <slug> — checkout <abs path>, branch <branch>.
+Card first, whole: <skill dir>/references/cards/second-reviewer.md.
+Truth: .ca-plans/<slug>/research.md (ACs + proofs). First Reviewer's report:
+.ca-plans/<slug>/review[-NN].md — re-derive, do not trust. Commit range <first>..HEAD.
+Riskiest ACs per the brief: <AC-nn, AC-mm>. Already killed by the sensor: <file:line list>.
+You are read-only: append ONE "## Second Review" section to the report, nothing else on disk,
+then stop.
+```
+
+2. Read `## Second Review` and triage every finding — one route each, logged as one line next
+   to it in the report:
+   - **Confirmed defect vs an AC** → gap: fix tasks, wave verifier, **the same first Reviewer
+     resumed** on the affected rows (§ 1 FAIL route; counts toward its 3 rounds). The second
+     reviewer never re-checks — the closing gate and the resumed Reviewer do.
+   - **The brief never promised it** → the § 3 "new or changed behavior" route, or one line in
+     `research.md` Out of Scope; never absorbed silently as a fix.
+   - **Rejected** → one line with the evidence that refutes it (`file:line`). A rejection with no
+     evidence is a confirmation.
+3. Then `Status: QA`. The run report (§ 4) carries it: `Second review: <harness> — <n> findings /
+   <k> confirmed | skipped — <reason>`. When every cluster was authored by another family than
+   the Reviewer's, the Reviewer already is the cross-model read: log `skipped — Reviewer is
+   cross-model`.
+
 ## 2. QA handoff — the human returns, once per run
 
-Announce completion in ONE compact block (user's language): what shipped (per AC, one line), the
+**Agent QA first.** Every QA step the orchestrator can execute itself, it executes before the
+handoff — a real browser over the running app, API calls, database queries, screenshots it reads
+back — and records the evidence in the report's `## QA Log`. The human script keeps ONLY what
+strictly needs a person: a step no agent can perform (a real device, a third-party account, the
+physical world, credentials the agent lacks) or a subjective acceptance where the user's opinion
+IS the verdict (look and feel, copy tone, "is this what I wanted"). Everything the agent proved
+is shown as one evidence line per AC, never re-asked; a look-and-feel judgement ships as a
+screenshot with what to judge in it, not as a navigation step. Nothing left for a person → no
+script: the evidence summary, and ask for "qa ok".
+
+Write `QA handoff: <ISO datetime>` in the plan header — it closes the autonomous stretch the run
+report measures. Announce completion in ONE compact block (user's language): what shipped (per AC, one line), the
 Reviewer's verdict line, then the **QA script** — generated from the ACs, not from the
 implementation. An AC whose declared proof is `qa` has no other evidence — the Reviewer left its
-row `qa — pending` — so it is always a step of the script, and its row is closed in the QA Log:
+row `qa — pending` — so it is always covered here, by the agent's own evidence or by a step of
+the script, and its row is closed in the QA Log:
 
 ```
 QA — [feature]
@@ -106,7 +168,7 @@ the retro closes — three outputs, written with the fix, never deferred:
 
 Findings routed as scope (§ 3 row 2) or preference (row 3) take no retro. Every QA Log finding
 line carries a closing marker:
-`- F<n> · round <k> · <finding> · <route + fix commits> · → <L-nn | brief-error | preference>`.
+`- F<n> · round <k> · <finding> · route: <broken-vs-AC | new-behavior | preference> · <fix commits> · → <L-nn | brief-error | preference>`.
 A `Status: Done` with an unmarked finding line is an unfinished retro — the retro-ledger hook
 blocks it where installed; where it is not, the rule binds all the same.
 
@@ -122,13 +184,21 @@ blocks it where installed; where it is not, the rule binds all the same.
    `review.md`, or the last segment's `review-NN.md` — closed with the final round, every finding
    line carrying its § 3.5 marker.
 3. **Run report** — append one entry to `.ca-plans/RUNS.md` from what the run already recorded
-   (wave-row metrics + `Started:`); a number the harness never surfaced is `n/a`, never invented:
+   (wave-row metrics, cause tags, QA Log routes and the header's three datetimes); a number the
+   harness never surfaced is `n/a`, never invented. The `Sub-agents` line is never `n/a` on a run
+   that dispatched — every dispatch's tokens arrive in its completion notification and were
+   written at wave close — and `Autonomous` is the number to watch: the time the pipeline took
+   with nobody waiting on a person.
 
    ```
    ## <slug>[ · plan-NN] — Done <date>
-   Wall: <start> → <end> (<duration>) · waves <n> · clusters <n> · tasks <n> · fix rounds <n> · QA rounds <n>
+   Autonomous: <Confirmed> → <QA handoff> (<duration>) · Wall: <Started> → <end> (human waits included)
+   Size: waves <n> · clusters <n> · tasks <n> · tests written <n> · Final gate <scoped | full>
+   Fix rounds: <n> (wave <a> · review <b> · QA <c>) — causes: brief <n> · plan <n> · worker <n> · test <n> · review <n>
+   QA: rounds <n> · findings <n> — broken-vs-AC <n> · new-behavior <n> · preference <n>
    Sub-agents: <k> dispatches — low <n> (~<tok>) · mid <n> (~<tok>) · high <n> (~<tok>)
-   Main window: <tok | n/a> · Est. cost: ~$<x> [est — from current public prices]
+   Main window: <tok | n/a> · Est. cost: ~$<x> [est — from current public prices] | n/a
+   [P0: Second review: <harness> — <n> findings / <k> confirmed | skipped — <reason>]
    ```
 
 4. Segmented run (`research.md` § Segments): mark every segment line Done; `RUNS.md` gets one

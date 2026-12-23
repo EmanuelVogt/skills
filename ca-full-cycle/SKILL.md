@@ -4,7 +4,7 @@ description: End-to-end feature pipeline with ONE human gate before code — Res
 license: CC-BY-4.0
 metadata:
   author: Emanuel Vogt - github.com/EmanuelVogt
-  version: 1.3.0
+  version: 1.4.0
   based-on: ca-spec-driven 1.0.0 (same author), itself derived from TLC Spec-Driven 3.2.0 by Felipe Rodrigues (github.com/felipfr), CC-BY-4.0. Keeps the wave/cluster delegation model, the tier-per-dispatch economics and the independent-verification stance; trims four phase gates down to one, adds a per-wave verifier and closes with a human QA loop.
 ---
 
@@ -33,7 +33,8 @@ orchestrator reads its current phase reference whole.
 1. **One gate before code.** The brief confirmation closes Research — the single pre-execution
    approval. From there to the end of Review the pipeline is autonomous: never ask permission to
    plan, to dispatch a wave, to run the Reviewer, or to fix a gap the machinery caught. The human
-   returns at QA. The only mid-pipeline escalations are the bounded-failure valves (3 strikes), a
+   returns at QA. The only mid-pipeline escalations are the bounded-failure valves (3 strikes, and the
+   run's budget of 5 fix rounds — review.md § 1), a
    worker's `spec-ambiguity` stop, and a discovery that invalidates the brief — those go to the
    user; nothing else does. A context-size checkpoint — a hook or reminder advising `/clear`,
    `/compact` or a hand-off — is not one of them: the harness summarizes on its own, so the
@@ -58,7 +59,10 @@ orchestrator reads its current phase reference whole.
    evidence-or-zero). Which closes a run gets is fixed by its shape (§ *Sizing*), never by how
    confident anyone feels, and none is offered as a question. Declared limit: the wave verifier anchors on the plan, the Reviewer on the brief — a
    wrong plan is caught by the brief-anchored close; a wrong brief is caught only by human QA.
-   That is what QA is for.
+   That is what QA is for. **A P0 run adds a second, read-only review by a different model
+   family** between the Reviewer's PASS and QA, when the machine has one to call — fresh context
+   does not decorrelate a family's blind spots; the fix loop never leaves this window
+   (review.md § 1b).
 6. **Artifacts in English, chat in the user's language.** Everything under `.ca-plans/` plus
    slugs, payloads, summaries and verdicts is English — agents are the only readers, and English
    re-reads are cheaper. The QA script is chat, so it follows the user; product text (UI labels,
@@ -160,7 +164,7 @@ document; it produces a stronger guard.
 | Research — intake, concept stress-test, scout fan-out, grilling, the brief, the gate | human + AI | [research.md](references/research.md) |
 | Plan — tasks, clusters, waves, tiers; auto-proceeds | AI (top tier) | [plan.md](references/plan.md) |
 | Implement — dispatch, collect, verify per wave | AI | [implement.md](references/implement.md) |
-| Review + QA — independent review, QA script, correction loop | AI, then human | [review.md](references/review.md) |
+| Review + QA — independent review, P0 cross-model second review, QA script, correction loop | AI, then human | [review.md](references/review.md) |
 
 **Resume:** step 0 — `git status --short`: a dirty tree means a worker died mid-task or a
 verifier died between inject and restore; restore any modification no resumable cluster owns
@@ -185,10 +189,11 @@ context before its first edit — which is why clusters are vertical slices, not
 
 | Role | Does | Tier per dispatch | Card / contract |
 | --- | --- | --- | --- |
-| **Scout** | Maps code during Research and audits Touches during Plan: returns `file:line` + one-line facts, never file content, ≤1.5 kB | low for a pointed question, mid for a module map | contract in the payload |
-| **Worker** | Executes ONE cluster: tasks in order, tests from ACs, scoped gate logged to disk, atomic commit each | low mechanics · **mid default** · high domain-critical | [cards/worker.md](references/cards/worker.md) |
-| **Wave verifier** | Closes a wave, alone: checks delivery against the plan, kills one mutant on the wave's riskiest tested task, runs the wave gate itself when a later wave builds on it, returns PASS/gaps | mid · high for a P0/exclusive wave | [cards/wave-verifier.md](references/cards/wave-verifier.md) |
-| **Reviewer** | Closes the feature, fresh and independent: AC evidence check, Final gate, discrimination sensor, `review.md` | high default; mid only for light non-P0 runs | [cards/reviewer.md](references/cards/reviewer.md) |
+| **Scout** | Maps code during Research and audits Touches during Plan: returns `file:line` + one-line facts, never file content, ≤1.5 kB | low/low for a pointed question, mid/medium for a module map | contract in the payload |
+| **Worker** | Executes ONE cluster: tasks in order, tests from ACs, scoped gate logged to disk, atomic commit each | low/low mechanics · **mid default**, effort by cluster · high domain-critical | [cards/worker.md](references/cards/worker.md) |
+| **Wave verifier** | Closes a wave, alone: checks delivery against the plan, kills one mutant on the wave's riskiest tested task, runs the wave gate itself when a later wave builds on it, returns PASS/gaps | mid/medium · high/high for a P0/exclusive wave | [cards/wave-verifier.md](references/cards/wave-verifier.md) |
+| **Reviewer** | Closes the feature, fresh and independent: AC evidence check, Final gate, discrimination sensor, `review.md` | high/high default · high/xhigh P0 · mid/medium light non-P0 | [cards/reviewer.md](references/cards/reviewer.md) |
+| **Second reviewer** (P0 only) | Cross-model read after the Reviewer's PASS, in a harness of another model family: re-derives ACs from the diff, probes, appends `## Second Review`; never fixes, never re-checks | n/a — the other harness's model; one pass per run | [cards/second-reviewer.md](references/cards/second-reviewer.md) |
 **Tier is judgement per dispatch, never hard-coded** — passed as `model` on every call (Claude
 Code: haiku/sonnet/opus). Worker high is narrow: domain entities/transitions, transactions/outbox,
 migrations, contract regen, an ADR-governed rule. **P0** (auth, payments, money movement,
@@ -196,9 +201,30 @@ availability/booking, data integrity) raises the Reviewer to high even on a ligh
 at one tier → one tier up (measured in the parent's origin project: a high-tier agent costs ≈5× a
 mid-tier one — spend it where a wrong answer costs a re-verify loop, not by habit).
 
+**Effort is the second axis, chosen with the model on every dispatch** — passed as `effort`
+(low/medium/high/xhigh/max) next to `model`; written `<tier>/<effort>` in plans, payloads and the
+wave line (`mid/high`). Model buys capability, effort buys thinking time on that model: lower
+effort answers faster and cheaper, so a simple cluster on low effort shortens the wave. Pick it
+from the cluster's own shape, not the role (a harness with no effort setting ignores the second
+half):
+
+| Effort | When (first dispatch) |
+| --- | --- |
+| low | pinpoint scout; low-tier mechanics (rename, fixture, codegen); a mid cluster that copies an existing pattern with no decision left (copy/label tweak, a field threaded through known layers) |
+| medium | the default mid cluster; module-map scout; wave verifier |
+| high | a mid cluster with a real decision inside it — domain transition, transaction, migration, cross-module change; every high-tier dispatch; Reviewer |
+| xhigh | P0 only (Reviewer, a P0 cluster after its first failure) — never otherwise |
+| max | never pre-emptive — only the last rung below, named in the dispatch line |
+
+**Escalation climbs one rung at a time, effort before model** (thinking more on the same model is
+cheaper than a bigger model): `low/low → mid/medium → mid/high → high/high → high/xhigh →
+high/max`. "One tier up" in the strike rules means the next rung; a cluster that started above a
+rung skips it. The plan's `Tier:` field and the dispatch's `Tier:` line carry both halves, with
+one clause of why.
+
 **Harness mapping (Claude Code):** workers/verifiers/Reviewer dispatch as
-`Agent(subagent_type: "general-purpose", model: <tier>)` with the card path in the payload; scouts
-as the native `Explore` agent. Of ca-spec-driven's installed role templates, prefer only
+`Agent(subagent_type: "general-purpose", model: <tier>, effort: <effort>)` with the card path in
+the payload; scouts as the native `Explore` agent, `model` + `effort` the same way. Of ca-spec-driven's installed role templates, prefer only
 `repo-scout` — the others (`spec-worker`, `spec-verifier`, `shell-runner`) embed the parent's
 contract and artifact paths and will hunt files that do not exist here. **Resuming a live
 sub-agent** (fix loops, gap re-checks) is `SendMessage` to the agent id from its dispatch result,

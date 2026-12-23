@@ -29,9 +29,18 @@ the intake line; the user can shortcut it ("it's defined, converge"). Misreading
 concept costs an annoying interrogation; misreading concept as defined costs the whole run — when
 in doubt, stress.
 
+**Size the research to the risk — stated in the same intake line.** *Pointed*: a defined input that
+names its flow or file, with no behavior gray in sight and nothing P0 → at most ONE pinpoint
+scout (none when the user already gave the `file:line`), questions only for a real gray — zero
+rounds is a valid grill — a brief of a few lines per section, and the gate in chat. *Full*:
+everything else — a concept input, a P0 area, a change crossing modules, or a pointed run whose
+scout found more than it expected → the fan-out of § 2 and the rounds of § 3. Judgement raises
+pointed to full at any moment before the gate, never the reverse, and the gate itself is never
+skipped: a pointed brief is still confirmed.
+
 ### 2. Scout fan-out — immediately, before the first question
 
-Dispatch 2–4 scouts **in one message, in parallel with the grilling below** — do not wait for the
+Full research dispatches 2–4 scouts (a pointed one sends at most one — § 1) **in one message, in parallel with the grilling below** — do not wait for the
 user's answers to start mapping. In Claude Code use the native `Explore` agent (or `repo-scout` if
 installed); low tier for a pointed question, mid for an area map. Each scout's contract goes in its
 payload:
@@ -206,7 +215,8 @@ and the assumptions you chose. Then the contract, explicit:
 
 - User corrects → fold in, re-present only the changed lines.
 - User confirms → set `Status: Confirmed`, record `Base: <current HEAD>` in the brief, flip the
-  `plan.md` stub to `Status: Planning`. A settled decision that binds future runs, not just
+  `plan.md` stub to `Status: Planning` and write its `Confirmed:` datetime — the autonomous
+  stretch is measured from here. A settled decision that binds future runs, not just
   this feature, is appended to `.ca-plans/DECISIONS.md` as the next AD-nn (one line). Recommend
   the tier switch if applicable (SKILL.md § *Model Economics*, one line, never blocking), and go
   straight to [plan.md](plan.md). No further permission exists between here and QA.

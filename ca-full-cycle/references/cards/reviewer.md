@@ -19,7 +19,7 @@ whole: this card, `research.md`. Ranged: `plan.md` `## Wave Plan`.
    - `read` → find the brief's value in the diff yourself, `file:line`. Valid only for a value
      with no branch behind it; logic proved by `read` → gap (**under-proved**).
    - `qa` → not yours: mark the row `qa — pending`; the orchestrator closes it at QA
-     (review.md § 2). Logic proved by `qa` alone → gap (**under-proved**).
+     (review.md § 2), with its own evidence or a step for the user. Logic proved by `qa` alone → gap (**under-proved**).
    - `gate` → the Final gate's exit code is the evidence; build nothing else.
    - `probe: <cmd>` → run it once yourself, log on disk. A probe with no command, or an AC with no
      proof → **spec-precision gap**, never a probe you invent, never a silent pass.
