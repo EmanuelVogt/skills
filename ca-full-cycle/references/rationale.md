@@ -20,3 +20,9 @@ what it was protecting.
 - **Closed doors** (plan.md § 0). A `video_script` chip enabled for a list also lit a creation
   dialog whose writer path belonged to the next segment; the generic handler produced a nonsense
   "script" and human QA caught it.
+- **The run waits less between agents** (implement.md § 3, reviewer card). Measured over 699
+  sub-agent runs of one product, December 2026: agents spent 73–90% of their time waiting for
+  commands; a wave verifier took a median 5.9 min while nothing else ran, a worker 14.7 min, so a
+  dispatched fix round cost about 20 min. Hence the verifier beside the next wave, no verifier on a
+  last wave the Reviewer reads anyway, the Final gate under the Reviewer's reading, and small gaps
+  fixed inline.

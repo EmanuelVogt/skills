@@ -249,9 +249,10 @@ vertical clusters dispatched as waves of parallel workers, each on the cheapest 
 carry its risk. One atomic commit per task. A test is written where it would catch a plausible wrong
 implementation that nothing cheaper catches — the plan picks each criterion's proof, so a copy
 change does not grow a test suite — and every test that is written derives from the acceptance
-criteria, never from the implementation. A fresh verifier closes each wave: checks the delivery
-against the plan, injects a mutant into the riskiest tested task, and runs the gate when another
-wave builds on it — weak tests die in the wave that wrote them, not weeks later.
+criteria, never from the implementation. A fresh verifier closes each wave another one builds on:
+checks the delivery against the plan, injects a mutant into the riskiest tested task and runs the
+gate, in a worktree of its own while the next wave already runs — weak tests die early, and nobody
+waits for the check. The last wave goes straight to the Reviewer.
 
 **Nothing ships on trust.** An independent Reviewer (author ≠ reviewer) closes the feature: every
 acceptance criterion traced to its evidence — or it doesn't count — one final gate scoped to

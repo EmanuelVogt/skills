@@ -9,6 +9,15 @@ whole: this card, `research.md`. Ranged: `plan.md` `## Wave Plan`.
 
 ## The six steps
 
+**Order: the gate runs while you read.** Start the Final gate (step 3) first, as a background
+command, and do steps 1 and 2 meanwhile — both only read. A `probe:` command and step 4 wait for the
+gate's `exit=` line: a mutant or a second heavy run under a live gate fakes a red. Write nothing in
+the checkout while it runs, and never end your turn before it finishes:
+
+```bash
+LOG=$(mktemp -t fc-final.XXXXXX); echo "$LOG"; (cd <checkout> && <final cmd>; echo "exit=$?") > "$LOG" 2>&1
+```
+
 1. **AC evidence check — evidence-or-zero, per AC, against its declared proof:**
    - `test` → locate the assertion (`grep -n` yourself; a scout only for a question you cannot
      scope) and confirm the **asserted value matches the brief-defined outcome** — an assertion
@@ -33,7 +42,9 @@ whole: this card, `research.md`. Ranged: `plan.md` `## Wave Plan`.
    gap and never turns a PASS into a FAIL.
 2. **Diff containment.** Walk the commit range's changed paths: every path traces to a task's
    `Touches`. Untraceable paths → gap (scope crept past the plan, or the plan lied — either way a
-   human should know before QA). Then the removal-residue sweep: `rg` every symbol the plan
+   human should know before QA). And the reverse: a file in the Wave Plan's `Touches` that no commit in
+   the range changed, with no reason recorded → gap (a silently dropped layer; on the last wave you
+   are the only one who looks). Re-check every `Inline fixes` row the payload lists. Then the removal-residue sweep: `rg` every symbol the plan
    removed or renamed — a hit outside `.ca-plans/` (a string, a config key, a doc, untyped code
    no gate compiles) → gap. Then the **dead-door sweep**: for every UI control, route, option or
    enum value the range enables or adds, trace the path it triggers to an implementation that
@@ -62,6 +73,7 @@ whole: this card, `research.md`. Ranged: `plan.md` `## Wave Plan`.
    AND size, never above the number of such ACs: **light run 1–2 · default max(3, one per 4
    tasks) · P0 max(5, one per 3 tasks)**, aimed at the riskiest of them (flip a condition, wrong return value, off-by-one, drop
    a required side effect) — skip targets the payload lists as already probed by wave verifiers,
+   aim at least one at the last wave when the payload says no verifier read it and it wrote a test,
    and state per target, in one clause, why it is among the riskiest (an unjustified target is a
    challengeable one). Per mutant: inject in
    the real file → run only the scoped tests yourself, log on disk → confirm they FAIL → restore

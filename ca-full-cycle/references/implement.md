@@ -2,7 +2,7 @@
 
 **Goal:** the orchestrator (the window that researched and planned) turns `plan.md` into commits —
 through workers. It dispatches, collects, records, routes failures. On the clustered path it never
-edits code and never runs a test; any command it must run itself (light-path gates, pre-flight
+edits code and never runs a test, outside a small-gap fix (§ 3); any command it must run itself (light-path gates, pre-flight
 counts, the closing gate) uses the worker card's log-on-disk pattern — output to a file,
 `grep`/`head` back the ≤30 lines that matter, never the log raw. Chat: one line per wave.
 
@@ -52,31 +52,68 @@ worker, same tier and effort, the block pasted as the payload's first lines, sam
 
 ## 3. Close the wave — the wave verifier
 
-Dispatch ONE fresh **wave verifier**, alone — no worker in flight; mid/medium, high/high for a P0 or
-exclusive wave. A non-P0 light run with no Exclusive task dispatches none (§ *Light path*).
+**Which waves get one.** Every wave a later one builds on. The last wave gets none: the Reviewer
+reads the same tree, runs the Final gate over it and aims a mutant at it. Keep a verifier on the
+last wave, with `Wave gate: none`, for a P0 run or an Exclusive last wave. A non-P0 light run
+with no Exclusive task dispatches none (§ *Light path*). Tier: mid/medium, high/high for a P0 or
+exclusive wave.
+
+**The next wave does not wait for it.** When every cluster of wave w has reported, dispatch in one
+message the verifier of w and the workers of w+1 (the verifier counts toward the ≤4). The verifier
+works in a detached worktree of its own, so its mutant never reaches the workers' tree:
+
+```bash
+git worktree add --detach <path> <wave end HEAD>   # first wave; <path> where the repo keeps worktrees
+git -C <path> checkout --detach <wave end HEAD>    # later waves reuse it
+```
+
+Install dependencies there once, with the repo's own command. One verifier worktree per run; the
+orchestrator removes it (`git worktree remove --force <path>`) before Review, and on resume — it never holds work.
+
+**Barrier instead** — the verifier alone in the shared checkout, w+1 only after its PASS — when the
+run is P0, w or w+1 is Exclusive, a summary of w carries a deviation, a spec-precision gap or a
+`Flaky:` line, or the repo cannot run its gate in a second worktree. Say which in the wave line.
+
+**At most one wave ahead.** Wave w+1 goes to its own verifier, and w+2 is dispatched, only after w
+passed and its fixes landed.
 
 ```
-Verify wave <w> of <slug> — checkout <abs path>, branch <branch>. Card first, whole:
-<skill dir>/references/cards/wave-verifier.md. plan.md "## Wave Plan" row wave <w> + its "### T<n>"
-bodies; research.md ACs <ids touched by this wave>. Commit range <wave start>..HEAD.
+Verify wave <w> of <slug> — checkout <verifier worktree | shared checkout>, at <wave end hash>.
+Card first, whole: <skill dir>/references/cards/wave-verifier.md. Artifacts: <abs>/.ca-plans/<slug>/ —
+plan.md "## Wave Plan" row wave <w> + its "### T<n>" bodies; research.md ACs <ids touched by this
+wave>. Commit range <wave start>..<wave end>.
 Wave gate: `<wave|full-unit cmd>` | none — last wave, the Final gate reads this tree.
 [Known flaky: <tests this wave's summaries flagged>.]
+[Fix commits of an earlier wave inside this range: <hashes>. Inline fixes to re-check: <hash — gap>.]
 Return: verdict per the card, ≤1 kB.
 ```
 
-The wave gate is the barrier that lets the next wave start on a sound base — it runs for every
-wave a later one builds on. The last wave sends `none`: its verifier still checks delivery and
-kills its mutant, and the Reviewer's Final gate runs once over the tree it would have re-run.
-
 - **PASS** → record in `plan.md` (statuses + hashes + the wave's dispatch metrics — tokens and
-  duration from the completion notifications, the run report's raw data — one edit), one chat
-  line, next wave.
-- **Gaps** → fix dispatches to the owning workers (resume the same worker via `SendMessage` — it
-  holds the context; fresh only if over budget or dead), **every fresh fix cluster appended to
-  the Wave Plan as a new `running` row before dispatch** — resume must be able to explain every
-  commit; then the verifier **re-checks the gap rows only** (resume it). Bounded to 3 rounds per
-  wave, then escalate to the user with the literal failure. Each round's row carries its cause
-  tag and counts toward the run's budget of 5 (review.md § 1).
+  duration from the completion notifications, the run report's raw data — one edit), one chat line.
+- **Gaps** → a small gap is fixed inline (below); the rest are fix dispatches to the owning workers
+  (resume the same worker via `SendMessage` — it holds the context; fresh only if over budget or
+  dead), **every fresh fix cluster appended to the Wave Plan as a new `running` row before
+  dispatch** — resume must be able to explain every commit. A gap in a file a running cluster of
+  w+1 owns waits for that cluster's summary; any other gap is fixed at once. Then the verifier
+  **re-checks the gap rows only** (resume it, its worktree moved to the fix commit). Bounded to 3
+  rounds per wave, then escalate to the user with the literal failure. Each round's row carries its
+  cause tag and counts toward the run's budget of 5 (review.md § 1).
+
+### Small gap
+
+The orchestrator fixes it itself, with no dispatch and no re-check round, only when **all** hold:
+
+- the run is not P0, and the gap touches no permission, money, data integrity, migration, contract
+  or shared code;
+- the verdict names the `file:line` and the right outcome, with no decision left;
+- the fix is ≤2 files and ≤20 changed lines, in files no running cluster owns;
+- it is not a surviving mutant, nor a missing or weak test — nobody judges their own proof.
+
+Edit, run the owning task's scoped gate (log-on-disk), commit with a pathspec, and append
+` · fix inline <hash> · cause: <tag>` to that cluster's Status. It counts as a fix round. The next
+independent reader re-checks the row: pass it as `Inline fixes to re-check` to the next verifier, or
+to the Reviewer. One attempt — a red gate or a fix that outgrows the limits is undone and goes to the
+owning worker.
 
 ## 4. Failure handling (condensed; the routes that get invented wrong)
 
@@ -119,7 +156,7 @@ branch in pre-flight).
 ## Turn discipline (the orchestrator's own output is the cost)
 
 A dispatch is a form fill, not an essay. Never: paraphrase summaries back · run a test yourself ·
-fix a one-line failure inline · edit `plan.md` mid-wave · dispatch a placeholder agent to wait (a
+fix inline what § *Small gap* does not cover · edit `plan.md` mid-wave · dispatch a placeholder agent to wait (a
 finished sub-agent re-invokes you). After the last wave closes →
 [review.md](review.md), immediately and unannounced (Rule 5).
 

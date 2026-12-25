@@ -4,7 +4,7 @@ description: End-to-end feature pipeline with ONE human gate before code — Res
 license: CC-BY-4.0
 metadata:
   author: Emanuel Vogt - github.com/EmanuelVogt
-  version: 1.4.1
+  version: 1.5.0
   based-on: ca-spec-driven 1.0.0 (same author), itself derived from TLC Spec-Driven 3.2.0 by Felipe Rodrigues (github.com/felipfr), CC-BY-4.0. Keeps the wave/cluster delegation model, the tier-per-dispatch economics and the independent-verification stance; trims four phase gates down to one, adds a per-wave verifier and closes with a human QA loop.
 ---
 
@@ -52,11 +52,12 @@ behind the rules — nobody loads it during a run.
 3. **One atomic, pathspec-limited commit per task.** Never batch tasks into one commit.
 4. **The orchestrator never implements a clustered plan.** From 4 tasks up, Implement is delegated
    to workers — one per cluster, all clusters of a wave in parallel; pulling a cluster into the
-   planning window is a violation, not a shortcut. A plan of **≤3 tasks** runs inline in the
+   planning window is a violation, not a shortcut. The one exception is a small gap a verdict
+   already pinned down ([implement.md](references/implement.md) § *Small gap*). A plan of **≤3 tasks** runs inline in the
    planning window (light path) — and rules 5–6 still hold.
-5. **Verification is structural, never prompted.** A fresh **wave verifier** closes every wave of
-   a clustered run (delivery check + one discrimination mutant, plus the wave gate when a later
-   wave builds on it); a fresh, independent **Reviewer** closes every feature (author ≠ reviewer,
+5. **Verification is structural, never prompted.** A fresh **wave verifier** closes every wave a
+   later one builds on (delivery check, one discrimination mutant, the wave gate), and the last wave
+   only where the Reviewer is not enough (a P0 run, an Exclusive last wave); a fresh, independent **Reviewer** closes every feature (author ≠ reviewer,
    evidence-or-zero). Which closes a run gets is fixed by its shape (§ *Sizing*), never by how
    confident anyone feels, and none is offered as a question. Declared limit: the wave verifier anchors on the plan, the Reviewer on the brief — a
    wrong plan is caught by the brief-anchored close; a wrong brief is caught only by human QA.
@@ -76,7 +77,7 @@ No ceremony table — the task count decides, after Plan:
 | Plan size | Implement | Wave verifier | Reviewer |
 | --- | --- | --- | --- |
 | **≤3 tasks** (light) | Inline in the planning window, per-task cycle, gates via the log-on-disk pattern | None — one wave, and the Reviewer reads the same tree. One, after the last task, when the run is P0 or holds an Exclusive task | Always — mid tier when non-P0, high otherwise |
-| **4+ tasks** | Workers, one per cluster, waves in parallel | One per wave; the last wave's verifier runs no gate | Always — high tier by default |
+| **4+ tasks** | Workers, one per cluster, waves in parallel | One per wave, except the last: the Reviewer closes it (P0, Exclusive last wave: kept, without a gate) | Always — high tier by default |
 
 ## What to test, when to gate
 
@@ -104,7 +105,8 @@ meets a risk the plan missed writes the test and says so in its summary.
 buys nothing. Each run has one job:
 
 - **quick/full** (worker, per task) — the development loop, scoped to the task's files.
-- **wave** (wave verifier) — a barrier, so the next wave starts on a sound base. The last wave has
+- **wave** (wave verifier) — proves the base the next wave builds on, while that wave starts
+  (before it, where implement.md § 3 keeps the barrier). The last wave has
   no successor and runs none: the Final gate reads the same tree.
 - **final** (Reviewer, once) — the run's one complete gate. Plan picks its scope: scoped to what
   the branch diff can break, or the full suite when the risk asks for it.
@@ -183,7 +185,7 @@ the phase the status names.
 ## Sub-Agent Delegation
 
 The window that ran Research and Plan is the orchestrator — the most expensive context in the
-session. During Implement it dispatches, collects, records; it never edits code, never runs a test
+session. During Implement it dispatches, collects, records; outside a small-gap fix it never edits code, never runs a test
 itself. A worker pays a long warm-up before its first edit, which is why clusters are vertical
 slices, not single tasks.
 
@@ -191,7 +193,7 @@ slices, not single tasks.
 | --- | --- | --- | --- |
 | **Scout** | Maps code during Research and audits Touches during Plan: returns `file:line` + one-line facts, never file content, ≤1.5 kB | low/low for a pointed question, mid/medium for a module map | contract in the payload |
 | **Worker** | Executes ONE cluster: tasks in order, the tests the plan names, scoped gate logged to disk, atomic commit each | low/low mechanics · **mid default**, effort by cluster · high domain-critical | [cards/worker.md](references/cards/worker.md) |
-| **Wave verifier** | Closes a wave, alone: checks delivery against the plan, kills one mutant on the wave's riskiest tested task, runs the wave gate itself when a later wave builds on it, returns PASS/gaps | mid/medium · high/high for a P0/exclusive wave | [cards/wave-verifier.md](references/cards/wave-verifier.md) |
+| **Wave verifier** | Closes a wave, beside the next one: checks delivery against the plan, kills one mutant on the wave's riskiest tested task, runs the wave gate itself when a later wave builds on it, returns PASS/gaps | mid/medium · high/high for a P0/exclusive wave | [cards/wave-verifier.md](references/cards/wave-verifier.md) |
 | **Reviewer** | Closes the feature, fresh and independent: AC evidence check, Final gate, discrimination sensor, `review.md` | high/high default · high/xhigh P0 · mid/medium light non-P0 | [cards/reviewer.md](references/cards/reviewer.md) |
 | **Second reviewer** (P0 only) | Cross-model read after the Reviewer's PASS, in a harness of another model family: re-derives ACs from the diff, probes, appends `## Second Review`; never fixes, never re-checks | n/a — the other harness's model; one pass per run | [cards/second-reviewer.md](references/cards/second-reviewer.md) |
 **Tier is judgement per dispatch, never hard-coded** — passed as `model` on every call (Claude

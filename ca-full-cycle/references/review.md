@@ -18,6 +18,7 @@ Review feature <slug> — checkout <abs path>, branch <branch>. Card first, whol
 pre-run test count <n>. P0: <yes|no>. Light: <yes|no>. Report: .ca-plans/<slug>/review[-NN].md.
 [Known flaky: <file:line list from worker summaries — evidence from these counts as zero>.]
 [Already probed: <per wave: T<n> file:line, killed> — aim the sensor where no verifier looked.]
+[Last wave: T<n>… — no verifier read it.] [Inline fixes to re-check: <hash — gap>.]
 Tier: <high|mid>/<effort> — <reason>. Return: compact verdict per the card, ≤1.5 kB.
 ```
 
@@ -30,8 +31,8 @@ single write of `review.md`, scope containment). The orchestrator only routes th
   plan chose a full Final gate. Green → *Segment close*; red → the failures are new gaps and the
   loop continues (they count toward the 3). Without this, everything committed after the Final
   gate ships to the human on a stale green.
-- **FAIL** → ranked gaps become fix tasks, clustered and dispatched like any wave (wave verifier
-  included, every fix cluster a new `running` row in the Wave Plan), then **resume the same
+- **FAIL** → a small gap is fixed inline (implement.md § *Small gap*); the other ranked gaps become fix
+  tasks, clustered and dispatched like any wave (wave verifier included, every fix cluster a new `running` row in the Wave Plan), then **resume the same
   Reviewer** with the fix range — it re-checks gap rows only; the closing gate above replaces its
   Final-gate re-run. Bounded to 3 fix→re-review rounds, then escalate with the verdict.
 - **Every fix round names its cause — one tag on the fix cluster's Wave Plan row**, written when

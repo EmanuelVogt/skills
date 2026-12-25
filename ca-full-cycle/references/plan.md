@@ -91,9 +91,9 @@ Most mid-run ownership stops are files no task had listed.
   definition; the slice then grows along its vertical even where files don't overlap — one owner
   per area beats one owner per file.
 - **Wave** = clusters with no dependency between them and no file in common, dispatched
-  **concurrently**. Waves are the barrier: the next starts only after every cluster reported and
-  the wave verifier passed. The wave gate exists for that barrier alone, so the last wave has
-  none.
+  **concurrently**. Waves are the barrier: the next starts only after every cluster
+  reported; the wave verifier runs beside it, or before it where implement.md § 3 keeps the barrier.
+  The wave gate exists for the wave that builds on it, so the last wave has none.
 - **Exclusive task** = a wave of its own, alone.
 
 Algorithm (condensed from the parent; it is the same one):
