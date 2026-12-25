@@ -106,9 +106,15 @@ back — and records the evidence in the report's `## QA Log`. The human script 
 strictly needs a person: a step no agent can perform (a real device, a third-party account, the
 physical world, credentials the agent lacks) or a subjective acceptance where the user's opinion
 IS the verdict (look and feel, copy tone, "is this what I wanted"). Everything the agent proved
-is shown as one evidence line per AC, never re-asked; a look-and-feel judgement ships as a
-screenshot with what to judge in it, not as a navigation step. Nothing left for a person → no
-script: the evidence summary, and ask for "qa ok".
+is shown as one evidence line per AC, never re-asked. Nothing left for a person → no script: the
+evidence summary, and ask for "qa ok".
+
+**The human judges the running app.** Before the handoff the orchestrator leaves the feature working
+on the local dev host, from the run's checkout: migrations applied, every service up and answering,
+every config the feature needs in place — what only the user can supply is asked for and confirmed
+before the script. One step per screen, with the exact URL alone on its line and what to judge in it.
+Stories, canvases and screenshots stay agent-side evidence. A feature that cannot run locally is the
+exception: say why, then show its story or a screenshot. A project rule on how QA is shown wins.
 
 Write `QA handoff: <ISO datetime>` in the plan header — it closes the autonomous stretch the run
 report measures. Announce completion in ONE compact block (user's language): what shipped (per AC, one line), the
@@ -134,9 +140,8 @@ the explicit close — "qa ok" still closes. Steps are concrete actions
 with concrete expected outcomes; a step the user cannot execute from the script alone is a bad
 step. ≤10 steps — past that, group by flow.
 
-UI run (`Design:` line in the brief): the script lists each screen story to open in the story viewer
-(viewer and ids per the project's `design-loop` skill) and the canvas link from the `Design:` line, one step per
-screen.
+UI run (`Design:` line in the brief): one step per screen the run added or changed, opened in the
+running app.
 
 ## 3. Correction loop — triage every finding, one route each
 
